@@ -111,7 +111,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
       const formData = new FormData();
       formData.append('file', selectedFile);
 
-      const res = await apiClient.post<ImportResponse>(endpoint, formData);
+      const res = await apiClient.post<ImportResponse>(endpoint, formData, { timeoutMs: 180000 });
 
       setResult(res);
       if (res.imported > 0 && res.skipped && res.skipped > 0) {
