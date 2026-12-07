@@ -205,6 +205,7 @@ interface BackendProviderFacility {
 
 export type ProviderItem = (Hospital | Clinic) & {
   providerCategory: 'Hospital' | 'Clinic';
+  rawPhoto?: string;
   defaultAvailableDays?: string[];
   defaultStandardSlots?: string[];
   default_available_days?: string[];
@@ -235,6 +236,7 @@ function mapProvider(p: BackendProviderFacility): ProviderItem {
     id: String(p.id),
     name: p.name,
     nameAr: p.name_ar,
+    rawPhoto: p.photo || '',
     photo: p.photo || (isClinic 
       ? 'https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&q=80&w=600'
       : 'https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&q=80&w=600'),

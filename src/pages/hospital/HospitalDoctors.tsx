@@ -33,6 +33,7 @@ import { realFacilityAdminService, FacilitySettingsData } from '../../services/r
 import { Doctor } from '../../types';
 import { BulkImportModal } from '../../components/common/BulkImportModal';
 import { BulkDoctorZipImportModal } from '../../components/common/BulkDoctorZipImportModal';
+import { compressImage } from '../../components/common/ImageUpload';
 import { SPECIALTIES } from '../../data/mockSpecialties';
 import { useToast } from '../../context/ToastContext';
 
@@ -196,11 +197,7 @@ export const HospitalDoctors: React.FC = () => {
     try {
       let photoUrl: string | undefined;
       if (photoFile) {
-        photoUrl = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsDataURL(photoFile);
-        });
+        photoUrl = await compressImage(photoFile, 800, 0.85);
       }
 
       await realFacilityAdminService.addDoctor({
@@ -267,11 +264,7 @@ export const HospitalDoctors: React.FC = () => {
     try {
       let photoUrl: string | undefined;
       if (editPhotoFile) {
-        photoUrl = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsDataURL(editPhotoFile);
-        });
+        photoUrl = await compressImage(editPhotoFile, 800, 0.85);
       }
 
       const specialInterest = editSpecialInterest

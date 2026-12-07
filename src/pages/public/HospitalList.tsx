@@ -261,9 +261,23 @@ export const HospitalList: React.FC = () => {
                       <img
                         src={hosp.photo}
                         alt={hosp.name}
+                        onError={(e) => {
+                          (e.currentTarget as HTMLImageElement).src =
+                            'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=600';
+                        }}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         referrerPolicy="no-referrer"
                       />
+                      {hosp.logo && (
+                        <div className="absolute bottom-2.5 left-2.5 rtl:left-auto rtl:right-2.5 bg-white/95 backdrop-blur-md p-1.5 rounded-xl border border-[#E2EBF0] shadow-xs max-w-[110px]">
+                          <img
+                            src={hosp.logo}
+                            alt={`${hosp.name} logo`}
+                            className="h-6 w-auto max-w-[96px] object-contain"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                      )}
                       {hosp.emergencyAvailable && (
                         <span className="absolute top-2.5 left-2.5 rtl:left-auto rtl:right-2.5 bg-white/95 backdrop-blur-md text-rose-600 text-[10px] font-bold px-2 py-0.5 rounded-lg flex items-center gap-1 border border-rose-200 shadow-xs">
                           <Activity className="w-3 h-3 text-rose-500" />

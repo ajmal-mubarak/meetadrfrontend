@@ -76,6 +76,9 @@ export const AdminHospitalsManage: React.FC = () => {
 
   // Drilldown: See doctors in a specific hospital
   const [viewHospitalDoctors, setViewHospitalDoctors] = useState<ProviderItem | null>(null);
+  const [drilldownDoctors, setDrilldownDoctors] = useState<Doctor[] | null>(null);
+  const [isLoadingDrilldown, setIsLoadingDrilldown] = useState(false);
+  const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
 
   // Facility Default Schedule Modal
   const [facilityScheduleToEdit, setFacilityScheduleToEdit] = useState<ProviderItem | null>(null);
@@ -199,6 +202,29 @@ export const AdminHospitalsManage: React.FC = () => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!viewHospitalDoctors) {
+      setDrilldownDoctors(null);
+      return;
+    }
+    setIsLoadingDrilldown(true);
+    realAdminService
+      .getPaginatedDoctors({ facility: viewHospitalDoctors.id, page: 1, page_size: 500 })
+      .then((res) => {
+        if (!cancelled) setDrilldownDoctors(res.doctors);
+      })
+      .catch(() => {
+        if (!cancelled) setDrilldownDoctors(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingDrilldown(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewHospitalDoctors?.id]);
+
   // Locations list
   const locations = useMemo(() => {
     const set = new Set<string>();
@@ -208,22 +234,45 @@ export const AdminHospitalsManage: React.FC = () => {
     return Array.from(set).sort();
   }, [providers]);
 
-  // Doctors mapped per provider
+  // Doctors mapped per provider (supports multi-hospital affiliations)
   const doctorsByProviderId = useMemo(() => {
     const map = new Map<string, Doctor[]>();
-    doctors.forEach((d) => {
-      if (d.hospitalId) {
-        const list = map.get(d.hospitalId) || [];
+    const addDocToFac = (facId: string, d: Doctor) => {
+      const list = map.get(facId) || [];
+      if (!list.some((x) => x.id === d.id)) {
         list.push(d);
-        map.set(d.hospitalId, list);
-      } else if (d.hospitalName) {
-        // match by name
+        map.set(facId, list);
+      }
+    };
+    doctors.forEach((d) => {
+      let matched = false;
+      if (d.hospitalId) {
+        addDocToFac(d.hospitalId, d);
+        matched = true;
+      }
+      if (d.affiliatedHospitals && d.affiliatedHospitals.length > 0) {
+        d.affiliatedHospitals.forEach((h) => {
+          if (h.id) {
+            addDocToFac(h.id, d);
+            matched = true;
+          }
+        });
+      }
+      if (d.clinicId) {
+        addDocToFac(d.clinicId, d);
+        matched = true;
+      }
+      if (d.affiliatedClinics && d.affiliatedClinics.length > 0) {
+        d.affiliatedClinics.forEach((c) => {
+          if (c.id) {
+            addDocToFac(c.id, d);
+            matched = true;
+          }
+        });
+      }
+      if (!matched && d.hospitalName) {
         const match = providers.find((p) => p.name.toLowerCase() === d.hospitalName?.toLowerCase());
-        if (match) {
-          const list = map.get(match.id) || [];
-          list.push(d);
-          map.set(match.id, list);
-        }
+        if (match) addDocToFac(match.id, d);
       }
     });
     return map;
@@ -739,8 +788,9 @@ export const AdminHospitalsManage: React.FC = () => {
   // Active hospital doctors list
   const activeHospitalDoctors = useMemo(() => {
     if (!viewHospitalDoctors) return [];
+    if (drilldownDoctors !== null) return drilldownDoctors;
     return doctorsByProviderId.get(viewHospitalDoctors.id) || [];
-  }, [viewHospitalDoctors, doctorsByProviderId]);
+  }, [viewHospitalDoctors, drilldownDoctors, doctorsByProviderId]);
 
   return (
     <div className="space-y-6">
@@ -782,8 +832,18 @@ export const AdminHospitalsManage: React.FC = () => {
       {viewHospitalDoctors && (
         <div className="bg-teal-900 text-white p-6 rounded-2xl shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4 animate-fadeIn">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/20 flex items-center justify-center text-teal-300 font-bold">
-              <Building2 className="w-7 h-7" />
+            <div className="w-14 h-14 rounded-2xl bg-white/95 backdrop-blur-xs border border-white/20 flex items-center justify-center text-teal-600 font-bold overflow-hidden shrink-0">
+              {(viewHospitalDoctors.logo || viewHospitalDoctors.rawPhoto) && !failedThumbIds[viewHospitalDoctors.id] ? (
+                <img
+                  src={viewHospitalDoctors.logo || viewHospitalDoctors.rawPhoto}
+                  alt={viewHospitalDoctors.name}
+                  onError={() => setFailedThumbIds((prev) => ({ ...prev, [viewHospitalDoctors.id]: true }))}
+                  className={`w-full h-full ${viewHospitalDoctors.logo ? 'object-contain p-1.5' : 'object-cover'}`}
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <Building2 className="w-7 h-7" />
+              )}
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -798,7 +858,11 @@ export const AdminHospitalsManage: React.FC = () => {
                   {viewHospitalDoctors.location}
                 </span>
                 <span>•</span>
-                <span>{activeHospitalDoctors.length} Doctors on Medical Roster</span>
+                <span>
+                  {isLoadingDrilldown
+                    ? 'Loading roster...'
+                    : `${Math.max(activeHospitalDoctors.length, viewHospitalDoctors.doctorCount || 0)} Doctors on Medical Roster`}
+                </span>
               </p>
             </div>
           </div>
@@ -1150,7 +1214,8 @@ export const AdminHospitalsManage: React.FC = () => {
                       const isSelected = selectedProviderIds.includes(prov.id);
                       const isProvActive = prov.status === 'Active';
                       const pType = ((prov as any).type || (prov.providerCategory === 'Clinic' ? 'clinic' : 'hospital')).toLowerCase();
-                      const docCount = (doctorsByProviderId.get(prov.id) || []).length;
+                      const docCount = Math.max(prov.doctorCount || 0, (doctorsByProviderId.get(prov.id) || []).length);
+                      const thumbSrc = prov.logo || prov.rawPhoto;
 
                       return (
                         <tr
@@ -1176,8 +1241,18 @@ export const AdminHospitalsManage: React.FC = () => {
 
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 font-bold flex items-center justify-center shrink-0">
-                                <Building2 className="w-5 h-5" />
+                              <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                                {thumbSrc && !failedThumbIds[prov.id] ? (
+                                  <img
+                                    src={thumbSrc}
+                                    alt={prov.name}
+                                    onError={() => setFailedThumbIds((prev) => ({ ...prev, [prov.id]: true }))}
+                                    className={`w-full h-full ${prov.logo ? 'object-contain bg-white p-1' : 'object-cover'}`}
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : (
+                                  <Building2 className="w-5 h-5" />
+                                )}
                               </div>
                               <div>
                                 <div

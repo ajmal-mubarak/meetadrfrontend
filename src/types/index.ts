@@ -124,6 +124,8 @@ export interface Clinic {
   operatingHours: string;
   about: string;
   googleMapsUrl?: string;
+  website?: string;
+  logo?: string;
   insurancePlans?: string;
   status?: 'Active' | 'Deactivated';
 }

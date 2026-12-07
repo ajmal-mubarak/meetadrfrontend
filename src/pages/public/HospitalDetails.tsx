@@ -29,6 +29,11 @@ import { useTranslation } from '../../i18n';
 import { HospitalBrandLogo } from '../../components/common/HospitalLogos';
 import { DoctorCard } from '../../components/common/DoctorCard';
 
+const KNOWN_LOGO_IDS = new Set([
+  'hosp_ahd', 'hosp_cmc', 'hosp_1', 'hosp_2', 'hosp_3',
+  'hosp_4', 'hosp_5', 'hosp_6', 'hosp_7', 'hosp_8', 'hosp_suh',
+]);
+
 export const HospitalDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -48,6 +53,11 @@ export const HospitalDetails: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>('all');
   const [copied, setCopied] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [id]);
 
   useEffect(() => {
     async function load() {
@@ -110,6 +120,11 @@ export const HospitalDetails: React.FC = () => {
       </div>
     );
   }
+
+  const displaySpecialties =
+    hospital.specialties && hospital.specialties.length > 0
+      ? hospital.specialties
+      : Array.from(new Set(doctors.map((d) => d.specialty).filter(Boolean))).sort();
 
   const filteredDoctors =
     selectedSpecialty === 'all'
@@ -187,6 +202,10 @@ export const HospitalDetails: React.FC = () => {
             <img
               src={hospital.photo}
               alt={hospital.name}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src =
+                  'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=1200';
+              }}
               className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
@@ -221,7 +240,21 @@ export const HospitalDetails: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3.5">
                   <div className="bg-white/95 backdrop-blur-md border border-[#E2EBF0] p-2.5 rounded-2xl shrink-0 flex items-center justify-center shadow-xs">
-                    <HospitalBrandLogo hospitalId={hospital.id} className="h-9 sm:h-11 w-auto" theme="light" />
+                    {hospital.logo && !logoFailed ? (
+                      <img
+                        src={hospital.logo}
+                        alt={hospital.name}
+                        onError={() => setLogoFailed(true)}
+                        className="h-9 sm:h-11 w-auto max-w-[140px] object-contain"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : KNOWN_LOGO_IDS.has(hospital.id) ? (
+                      <HospitalBrandLogo hospitalId={hospital.id} className="h-9 sm:h-11 w-auto" theme="light" />
+                    ) : (
+                      <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-teal-50 flex items-center justify-center text-[#2DA7B5]">
+                        <Building2 className="w-5 h-5 sm:w-6 sm:h-6" />
+                      </div>
+                    )}
                   </div>
                   <div>
                     <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900">
@@ -284,7 +317,7 @@ export const HospitalDetails: React.FC = () => {
               <div>
                 <p className="text-xs text-slate-500 font-medium">Medical Faculty</p>
                 <p className="text-sm sm:text-base font-bold text-slate-900">
-                  {doctors.length || hospital.doctorCount}+ <span className="text-xs text-slate-500 font-normal">Specialists</span>
+                  {doctors.length || hospital.doctorCount} <span className="text-xs text-slate-500 font-normal">Specialists</span>
                 </p>
               </div>
             </div>
@@ -296,7 +329,7 @@ export const HospitalDetails: React.FC = () => {
               <div>
                 <p className="text-xs text-slate-500 font-medium">Clinical Departments</p>
                 <p className="text-sm sm:text-base font-bold text-slate-900">
-                  {hospital.specialties.length} <span className="text-xs text-slate-500 font-normal">Disciplines</span>
+                  {displaySpecialties.length} <span className="text-xs text-slate-500 font-normal">Disciplines</span>
                 </p>
               </div>
             </div>
@@ -368,7 +401,7 @@ export const HospitalDetails: React.FC = () => {
                   {t('hospitals.keyDepartments')}
                 </h3>
                 <div className="flex flex-wrap gap-2">
-                  {hospital.specialties.map((spec) => {
+                  {displaySpecialties.map((spec) => {
                     const isSelected = selectedSpecialty.toLowerCase() === spec.toLowerCase();
                     return (
                       <button
@@ -420,7 +453,7 @@ export const HospitalDetails: React.FC = () => {
                 >
                   {t('hospitals.allSpecialties')} ({doctors.length})
                 </button>
-                {hospital.specialties.map((spec) => {
+                {displaySpecialties.map((spec) => {
                   const count = doctors.filter(
                     (d) => d.specialty?.toLowerCase() === spec.toLowerCase()
                   ).length;

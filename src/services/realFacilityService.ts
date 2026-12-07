@@ -23,6 +23,9 @@ interface BackendHospital {
   name: string;
   name_ar?: string;
   photo?: string;
+  logo?: string;
+  website?: string;
+  facility_category?: string;
   location?: string;
   emirate?: string;
   area?: string;
@@ -49,6 +52,8 @@ interface BackendClinic {
   name: string;
   name_ar?: string;
   photo?: string;
+  logo?: string;
+  website?: string;
   location?: string;
   emirate?: string;
   area?: string;
@@ -99,6 +104,9 @@ function mapHospital(b: BackendHospital): Hospital {
     name: b.name,
     nameAr: b.name_ar,
     photo: b.photo || 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&q=80&w=600',
+    logo: b.logo || '',
+    website: b.website || '',
+    facilityCategory: (b.facility_category as any) || 'Hospital',
     location: formattedLocation,
     emirate: b.emirate || b.location || '',
     area: b.area || '',
@@ -128,6 +136,8 @@ function mapClinic(b: BackendClinic): Clinic {
     id: String(b.id),
     name: b.name,
     photo: b.photo || 'https://images.unsplash.com/photo-1581056771107-24ca5f033842?auto=format&fit=crop&q=80&w=600',
+    logo: b.logo || '',
+    website: b.website || '',
     location: formattedLocation,
     emirate: b.emirate || b.location || '',
     area: b.area || '',

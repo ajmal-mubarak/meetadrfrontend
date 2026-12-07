@@ -1205,7 +1205,25 @@ export const Home: React.FC = () => {
                     key={`partner-ticker-${hosp.id}-${idx}`}
                     className="inline-flex items-center justify-center px-2 sm:px-3 py-1.5 shrink-0 group cursor-pointer transition-all duration-200 hover:scale-105 opacity-90 hover:opacity-100"
                   >
-                    {KNOWN_LOGO_IDS.has(hosp.id) ? (
+                    {hosp.logo ? (
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={hosp.logo}
+                          alt={hosp.name}
+                          className="h-8 sm:h-9 w-auto max-w-[110px] object-contain rounded"
+                          referrerPolicy="no-referrer"
+                        />
+                        <div className="flex flex-col items-start">
+                          <span className="text-xs font-bold text-slate-800 whitespace-nowrap leading-tight">{hosp.name}</span>
+                          {hosp.location && (
+                            <span className="text-[10px] text-slate-400 whitespace-nowrap leading-tight flex items-center gap-0.5">
+                              <MapPin className="w-2.5 h-2.5 shrink-0" />
+                              {hosp.location}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ) : KNOWN_LOGO_IDS.has(hosp.id) ? (
                       <HospitalBrandLogo hospitalId={hosp.id} className="h-8 sm:h-9 w-auto" theme="light" />
                     ) : (
                       <div className="flex flex-col items-start">

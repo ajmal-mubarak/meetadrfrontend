@@ -16,13 +16,20 @@ interface ImageUploadProps {
 }
 
 /**
- * Compresses an image file client-side to a performant base64 Data URL.
+ * Compresses an image file client-side into an optimized WebP Data URL (preserves transparency).
+ * Skips SVGs cleanly and falls back safely if WebP encoding is unsupported.
  */
-const compressImage = (file: File, maxDim = 1200, quality = 0.85): Promise<string> => {
+export const compressImage = (file: File, maxDim = 1200, quality = 0.85): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = reject;
     reader.onload = (e) => {
+      const originalDataUrl = e.target?.result as string;
+      if (file.type === 'image/svg+xml') {
+        resolve(originalDataUrl);
+        return;
+      }
+
       const img = new Image();
       img.onerror = reject;
       img.onload = () => {
@@ -44,17 +51,24 @@ const compressImage = (file: File, maxDim = 1200, quality = 0.85): Promise<strin
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve(e.target?.result as string);
+          resolve(originalDataUrl);
           return;
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        // Use JPEG for photographic balance, or preserve PNG for transparent files
-        const mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        const dataUrl = canvas.toDataURL(mimeType, quality);
-        resolve(dataUrl);
+        try {
+          const webpUrl = canvas.toDataURL('image/webp', quality);
+          if (webpUrl.startsWith('data:image/webp')) {
+            resolve(webpUrl);
+            return;
+          }
+        } catch {
+          // Fallback if browser doesn't support WebP canvas encoding
+        }
+        const fallbackMime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+        resolve(canvas.toDataURL(fallbackMime, quality));
       };
-      img.src = e.target?.result as string;
+      img.src = originalDataUrl;
     };
     reader.readAsDataURL(file);
   });
