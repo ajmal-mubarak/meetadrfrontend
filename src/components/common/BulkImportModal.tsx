@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Upload,
@@ -10,7 +10,7 @@ import {
   FileText,
   Info,
 } from 'lucide-react';
-import apiClient from '../../services/api/apiClient';
+import { getAccessToken, refreshAccessToken, getCsrfToken } from '../../services/api/apiClient';
 import { buildApiUrl } from '../../config/api';
 import { useToast } from '../../context/ToastContext';
 
@@ -28,7 +28,56 @@ interface ImportResponse {
   imported: number;
   skipped?: number;
   message?: string;
+  error?: string | null;
   errors: Array<{ record: number; name?: string; error: string; skipped?: boolean }>;
+}
+
+function uploadWithProgress(
+  url: string,
+  formData: FormData,
+  token: string | null,
+  onUploadPct: (pct: number) => void,
+  timeoutMs = 180000
+): Promise<{ status: number; data: any }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url, true);
+    xhr.withCredentials = true;
+    xhr.timeout = timeoutMs;
+    xhr.setRequestHeader('Accept', 'application/json');
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+    const csrf = getCsrfToken();
+    if (csrf) {
+      xhr.setRequestHeader('X-CSRFToken', csrf);
+    }
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        onUploadPct(Math.round((ev.loaded / ev.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      let parsed: any = null;
+      try {
+        parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        parsed = { error: xhr.responseText || `Server returned status ${xhr.status}` };
+      }
+      resolve({ status: xhr.status, data: parsed });
+    };
+
+    xhr.onerror = () => {
+      reject(new Error('Network connection failed. Please check your internet connection or try a smaller batch.'));
+    };
+    xhr.ontimeout = () => {
+      reject(new Error('Upload timed out while waiting for the server. Please split into smaller batches and retry.'));
+    };
+
+    xhr.send(formData);
+  });
 }
 
 export const BulkImportModal: React.FC<BulkImportModalProps> = ({
@@ -40,11 +89,21 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
 }) => {
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadPhase, setUploadPhase] = useState('');
+  const [networkError, setNetworkError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResponse | null>(null);
   const [dragActive, setDragActive] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -98,6 +157,9 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
     }
     setSelectedFile(file);
     setResult(null);
+    setNetworkError(null);
+    setUploadProgress(0);
+    setUploadPhase('');
   };
 
   const handleUpload = async () => {
@@ -107,33 +169,121 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
     }
 
     setIsUploading(true);
+    setNetworkError(null);
+    setUploadProgress(5);
+    setUploadPhase('Uploading spreadsheet...');
+
     try {
-      const formData = new FormData();
-      formData.append('file', selectedFile);
+      const url = buildApiUrl(endpoint);
+      const makeFormData = () => {
+        const fd = new FormData();
+        fd.append('file', selectedFile);
+        return fd;
+      };
 
-      const res = await apiClient.post<ImportResponse>(endpoint, formData, { timeoutMs: 180000 });
-
-      setResult(res);
-      if (res.imported > 0 && res.skipped && res.skipped > 0) {
-        showToast(res.message || `Imported ${res.imported}, skipped ${res.skipped} existing duplicates.`, 'success');
-      } else if (res.imported > 0) {
-        showToast(res.message || `Successfully imported ${res.imported} ${isDoctors ? 'doctor(s)' : 'facility/facilities'}!`, 'success');
-      } else if (res.skipped && res.skipped > 0) {
-        showToast(res.message || `All records already exist in database (skipped).`, 'info');
-      } else {
-        showToast('Import completed.', 'info');
+      let token = getAccessToken();
+      if (!token) {
+        token = await refreshAccessToken();
       }
-      onSuccess();
+
+      const startProcessingTicker = () => {
+        if (timerRef.current) clearInterval(timerRef.current);
+        timerRef.current = setInterval(() => {
+          setUploadProgress((prev) => (prev < 94 ? Math.min(94, prev + 3) : prev));
+        }, 450);
+      };
+
+      const onUploadPct = (pct: number) => {
+        // Map file upload bytes to 5%..45%, then switch to server-processing phase
+        const mapped = Math.min(45, 5 + Math.round(pct * 0.4));
+        setUploadProgress(mapped);
+        if (pct >= 100) {
+          setUploadPhase(
+            isDoctors
+              ? 'Validating & importing doctors to database...'
+              : 'Validating & importing facilities to database...'
+          );
+          startProcessingTicker();
+        }
+      };
+
+      let resp = await uploadWithProgress(url, makeFormData(), token, onUploadPct);
+      if (resp.status === 401) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          resp = await uploadWithProgress(url, makeFormData(), refreshed, onUploadPct);
+        }
+      }
+
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      setUploadProgress(100);
+      setUploadPhase('Completed!');
+
+      const data = resp.data;
+
+      // Render structured summary card inside the modal whenever backend returned counts/errors (even on 400)
+      if (
+        data &&
+        typeof data === 'object' &&
+        (typeof data.imported === 'number' || Array.isArray(data.errors))
+      ) {
+        const normalized: ImportResponse = {
+          success: Boolean(data.success),
+          total_records: data.total_records || 0,
+          imported: data.imported || 0,
+          skipped: data.skipped || 0,
+          message: data.message || data.error || undefined,
+          error: data.error || null,
+          errors: Array.isArray(data.errors) ? data.errors : [],
+        };
+        setResult(normalized);
+
+        if (normalized.imported > 0 && (normalized.skipped || 0) > 0) {
+          showToast(
+            normalized.message ||
+              `Imported ${normalized.imported}, skipped ${normalized.skipped} existing duplicates.`,
+            'success'
+          );
+          onSuccess();
+        } else if (normalized.imported > 0) {
+          showToast(
+            normalized.message ||
+              `Successfully imported ${normalized.imported} ${isDoctors ? 'doctor(s)' : 'facility/facilities'}!`,
+            'success'
+          );
+          onSuccess();
+        } else if ((normalized.skipped || 0) > 0) {
+          showToast(
+            normalized.message || 'All records already exist in database (skipped).',
+            'info'
+          );
+        } else {
+          showToast(normalized.message || 'No records could be imported. See details below.', 'error');
+        }
+        return;
+      }
+
+      const fallbackErr =
+        (data && (data.error || data.detail || data.message)) ||
+        `Server returned error status ${resp.status}.`;
+      setNetworkError(fallbackErr);
+      showToast(fallbackErr, 'error');
     } catch (err: any) {
-      const msg =
-        err.data?.error ||
-        (Array.isArray(err.data?.errors) && err.data.errors[0]?.error
-          ? `Import error: ${err.data.errors[0].name ? err.data.errors[0].name + ' - ' : ''}${err.data.errors[0].error}`
-          : null) ||
-        err.message ||
-        'Import failed.';
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      const msg = err?.message || 'Import failed due to a network error.';
+      setNetworkError(msg);
       showToast(msg, 'error');
     } finally {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
       setIsUploading(false);
     }
   };
@@ -182,6 +332,9 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
   const handleReset = () => {
     setSelectedFile(null);
     setResult(null);
+    setNetworkError(null);
+    setUploadProgress(0);
+    setUploadPhase('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -236,11 +389,13 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
             onDragLeave={handleDrag}
             onDragOver={handleDrag}
             onDrop={handleDrop}
-            onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
-              dragActive
-                ? 'border-teal-500 bg-teal-50/50'
-                : 'border-slate-200 hover:border-teal-400 bg-slate-50/50 hover:bg-slate-50'
+            onClick={() => !isUploading && fileInputRef.current?.click()}
+            className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all ${
+              isUploading
+                ? 'border-teal-300 bg-teal-50/30 cursor-wait opacity-80'
+                : dragActive
+                ? 'border-teal-500 bg-teal-50/50 cursor-pointer'
+                : 'border-slate-200 hover:border-teal-400 bg-slate-50/50 hover:bg-slate-50 cursor-pointer'
             }`}
           >
             <input
@@ -282,6 +437,36 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Live Upload & Import Progress Bar */}
+        {isUploading && (
+          <div className="p-4 rounded-2xl bg-teal-50/80 border border-teal-200 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-bold text-teal-900">
+              <span className="flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
+                {uploadPhase || 'Uploading & importing...'}
+              </span>
+              <span className="font-mono text-teal-700">{uploadProgress}%</span>
+            </div>
+            <div className="w-full h-2.5 bg-teal-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-teal-600 rounded-full transition-all duration-300 ease-out"
+                style={{ width: `${uploadProgress}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Network / Unexpected Request Error Banner */}
+        {networkError && !result && (
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <span className="font-bold block">Upload / Import Error</span>
+              <span>{networkError}</span>
+            </div>
           </div>
         )}
 
