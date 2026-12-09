@@ -127,7 +127,7 @@ export const AdminProviders: React.FC = () => {
 
       list.push({
         id: d.id,
-        name: `Dr. ${d.name}`,
+        name: formatDoctorName(d.name),
         name_ar: (d as any).name_ar ? `د. ${(d as any).name_ar}` : undefined,
         kind: 'doctor',
         categoryLabel: 'Individual Doctor',

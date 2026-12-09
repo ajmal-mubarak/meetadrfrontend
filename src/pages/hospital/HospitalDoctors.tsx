@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { formatDoctorName } from '../../utils/doctorUtils';
 import {
   Stethoscope,
   Plus,
@@ -201,7 +202,7 @@ export const HospitalDoctors: React.FC = () => {
       }
 
       await realFacilityAdminService.addDoctor({
-        name: name.startsWith('Dr.') ? name : `Dr. ${name}`,
+        name: formatDoctorName(name),
         specialty,
         special_interests: specialInterest.length > 0 ? specialInterest : ['General Consultation', 'Preventive Care'],
         experience_text: experience || '5 years',
@@ -218,7 +219,7 @@ export const HospitalDoctors: React.FC = () => {
         ...(doctorPassword ? { password: doctorPassword } : {}),
       });
 
-      showToast(`Dr. ${name} added to hospital roster successfully.`, 'success');
+      showToast(`${formatDoctorName(name)} added to hospital roster successfully.`, 'success');
       setShowAddModal(false);
       setName('');
       setSpecialInterestInput('');

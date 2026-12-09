@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   Star,
@@ -12,11 +12,15 @@ import {
   ArrowLeft,
   Phone,
   ShieldCheck,
+  Stethoscope,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { realDoctorService } from '../../services/realDoctorService';
 import { Doctor } from '../../types';
 import { useTranslation } from '../../i18n';
 import { DEFAULT_DOCTOR_AVATAR } from '../../utils/avatar';
+import { ExpandablePillList } from '../../components/common/ExpandablePillList';
 
 export const DoctorDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -33,11 +37,15 @@ export const DoctorDetails: React.FC = () => {
   } = useTranslation();
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [aboutExpanded, setAboutExpanded] = useState(false);
+  const [aboutHasOverflow, setAboutHasOverflow] = useState(false);
+  const aboutRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     async function load() {
       if (!id) return;
       setIsLoading(true);
+      setAboutExpanded(false);
       try {
         const d = await realDoctorService.getDoctorById(id);
         setDoctor(d);
@@ -47,6 +55,20 @@ export const DoctorDetails: React.FC = () => {
     }
     load();
   }, [id]);
+
+  useLayoutEffect(() => {
+    const el = aboutRef.current;
+    if (!el || aboutExpanded) return;
+    const measure = () => {
+      setAboutHasOverflow(el.scrollHeight > el.clientHeight + 2);
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const obs = new ResizeObserver(measure);
+      obs.observe(el);
+      return () => obs.disconnect();
+    }
+  }, [doctor, aboutExpanded, isArabic]);
 
   if (isLoading) {
     return (
@@ -142,21 +164,77 @@ export const DoctorDetails: React.FC = () => {
             {/* About Doctor */}
             <div className="bg-white rounded-3xl border border-[#E2EBF0] p-6 space-y-3 shadow-sm">
               <h3 className="text-base font-bold text-slate-900">{t('doctorDetails.aboutDoctor')}</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p
+                ref={aboutRef}
+                className={`text-sm text-slate-600 leading-relaxed whitespace-pre-line ${
+                  !aboutExpanded ? 'line-clamp-4' : ''
+                }`}
+              >
                 {isArabic ? doctor.aboutAr || translateDoctorAbout(doctor.about, doctor.id) : doctor.about}
               </p>
+              {aboutHasOverflow && (
+                <button
+                  type="button"
+                  onClick={() => setAboutExpanded((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0E7490] hover:text-[#2DA7B5] transition-colors cursor-pointer"
+                >
+                  <span>
+                    {aboutExpanded
+                      ? (isArabic ? 'عرض أقل' : 'Show less')
+                      : (isArabic ? 'عرض المزيد...' : 'More...')}
+                  </span>
+                  {aboutExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+              )}
             </div>
 
+            {/* Specialties & Specialised Areas */}
+            {(doctor.specialty || doctor.department || (doctor.specialInterest && doctor.specialInterest.length > 0)) && (
+              <div className="bg-white rounded-3xl border border-[#E2EBF0] p-6 space-y-3 shadow-sm">
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <Stethoscope className="w-5 h-5 text-[#2DA7B5]" />
+                  <span>{isArabic ? 'التخصصات ومجالات الخبرة' : 'Specialties & Specialised Areas'}</span>
+                </h3>
+                <ExpandablePillList
+                  collapsedMaxHeight={108}
+                  className="flex flex-wrap gap-2"
+                  isArabic={isArabic}
+                >
+                  {doctor.specialty && (
+                    <span className="px-3.5 py-1.5 rounded-xl text-xs leading-4 font-bold bg-[#2DA7B5] text-white border border-[#23929F]">
+                      {translateSpecialty(doctor.specialty)}
+                    </span>
+                  )}
+                  {doctor.department &&
+                    doctor.department.toLowerCase() !== (doctor.specialty || '').toLowerCase() && (
+                      <span className="px-3.5 py-1.5 rounded-xl text-xs leading-4 font-semibold bg-[#E8F6F8] text-[#0E7490] border border-[#CDEBF0]">
+                        {translateSpecialty(doctor.department)}
+                      </span>
+                    )}
+                  {(doctor.specialInterest || []).map((item) => (
+                    <span
+                      key={item}
+                      className="px-3.5 py-1.5 rounded-xl text-xs leading-4 font-semibold bg-[#E8F6F8] text-[#0E7490] border border-[#CDEBF0]"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </ExpandablePillList>
+              </div>
+            )}
+
             {/* Education & Credentials */}
-            <div className="bg-white rounded-3xl border border-[#E2EBF0] p-6 space-y-3 shadow-sm">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <GraduationCap className="w-5 h-5 text-[#2DA7B5]" />
-                <span>{t('doctorDetails.educationQualifications')}</span>
-              </h3>
-              <p className="text-sm text-slate-700 bg-[#F8FAFC] p-4 rounded-xl border border-[#E2EBF0] leading-relaxed font-mono text-xs">
-                {doctor.education}
-              </p>
-            </div>
+            {doctor.education && (
+              <div className="bg-white rounded-3xl border border-[#E2EBF0] p-6 space-y-3 shadow-sm">
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-[#2DA7B5]" />
+                  <span>{t('doctorDetails.educationQualifications')}</span>
+                </h3>
+                <p className="text-sm text-slate-700 bg-[#F8FAFC] p-4 rounded-xl border border-[#E2EBF0] leading-relaxed font-mono text-xs">
+                  {doctor.education}
+                </p>
+              </div>
+            )}
 
             {/* Clinical Affiliations */}
             <div className="bg-white rounded-3xl border border-[#E2EBF0] p-6 space-y-3 shadow-sm">

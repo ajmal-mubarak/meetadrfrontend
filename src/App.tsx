@@ -32,6 +32,7 @@ import { ClinicList } from './pages/public/ClinicList';
 import { ClinicDetails } from './pages/public/ClinicDetails';
 import { SpecialtiesPage } from './pages/public/SpecialtiesPage';
 import { ConditionsPage } from './pages/public/ConditionsPage';
+import { NotFoundPage } from './pages/public/NotFoundPage';
 
 import { JoinProviderPage } from './pages/public/JoinProviderPage';
 import {
@@ -296,8 +297,8 @@ export default function App() {
                   <Route path="dashboard" element={<Navigate to="/subadmin/bookings" replace />} />
                 </Route>
 
-                {/* Fallback */}
-                <Route path="*" element={<Navigate to="/" replace />} />
+                {/* Fallback 404 Page */}
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </BrowserRouter>
             </LocationProvider>

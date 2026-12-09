@@ -1023,7 +1023,7 @@ const generateFullScheduleSlots = (doctorSlots: string[] = []): string[] => {
               <p className="text-xs sm:text-sm text-slate-800 leading-relaxed font-medium">
                 {language === 'ar' ? (
                   <>لقد استلمنا طلب الحجز الخاص بك للدكتور <strong>{(() => {
-                    const clean = (doctor?.name || '').replace(/^Dr\.\s*/i, '').trim();
+                    const clean = (doctor?.name || '').replace(/^(?:(?:Dr\.?|Doctor)\s+)+/i, '').trim();
                     const parts = clean.split(/\s+/);
                     if (parts.length >= 2 && ['al', 'el', 'bin', 'ibn', 'abu'].includes(parts[parts.length - 2].toLowerCase())) {
                       return `${parts[parts.length - 2]} ${parts[parts.length - 1]}`;
@@ -1032,7 +1032,7 @@ const generateFullScheduleSlots = (doctorSlots: string[] = []): string[] => {
                   })()}</strong>. سيتصل بك فريق المستشفى قريبًا لتأكيد تاريخ ووقت الموعد النهائي.</>
                 ) : (
                   <>We've received your booking request for <strong>Dr. {(() => {
-                    const clean = (doctor?.name || '').replace(/^Dr\.\s*/i, '').trim();
+                    const clean = (doctor?.name || '').replace(/^(?:(?:Dr\.?|Doctor)\s+)+/i, '').trim();
                     const parts = clean.split(/\s+/);
                     if (parts.length >= 2 && ['al', 'el', 'bin', 'ibn', 'abu'].includes(parts[parts.length - 2].toLowerCase())) {
                       return `${parts[parts.length - 2]} ${parts[parts.length - 1]}`;

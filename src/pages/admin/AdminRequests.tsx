@@ -18,6 +18,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { realAdminService, ProviderItem } from '../../services/realAdminService';
+import { formatDoctorName } from '../../utils/doctorUtils';
 import { ProviderRequest } from '../../types';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../i18n';
@@ -397,7 +398,7 @@ export const AdminRequests: React.FC = () => {
         doctorPayload
       );
 
-      showToast(`Dr. ${doctorForm.name} added successfully and is now Live on MeetADr!`, 'success');
+      showToast(`${formatDoctorName(doctorForm.name)} added successfully and is now Live on MeetADr!`, 'success');
       setActiveRequestToAdd(null);
       loadData();
     } catch (err: any) {

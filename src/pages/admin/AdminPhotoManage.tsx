@@ -25,6 +25,7 @@ import {
 } from '../../services/photoManageService';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../i18n';
+import { Pagination } from '../../components/common/Pagination';
 
 const SUPABASE_BUCKET_BASE =
   'https://kpdichfdhrkcdivqebow.supabase.co/storage/v1/object/public/photos';
@@ -56,6 +57,7 @@ export const AdminPhotoManage: React.FC = () => {
   // Multi-select state
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [isAutoMatching, setIsAutoMatching] = useState<boolean>(false);
 
   // Load photos for active category
   const [photoPage, setPhotoPage] = useState(1);
@@ -65,7 +67,7 @@ export const AdminPhotoManage: React.FC = () => {
     setIsLoading(true);
     setSelectedPaths(new Set());
     try {
-      const items = await photoManageService.listPhotos(category, 500);
+      const items = await photoManageService.listPhotos(category, 2000);
       setPhotos(items);
     } catch (err: any) {
       const msg = err?.message || 'Failed to load photos from cloud storage.';
@@ -145,8 +147,12 @@ export const AdminPhotoManage: React.FC = () => {
       const res = await photoManageService.uploadPhotos(activeCategory, selectedFiles);
 
       if (res.uploaded && res.uploaded.length > 0) {
+        const matchedCount = (res.matched_doctors_count || 0) + (res.matched_facilities_count || 0);
+        const targetLabel = activeCategory === 'doctors' ? 'doctor(s)' : 'facility/hospital(s)';
         showToast(
-          `Successfully uploaded ${res.uploaded.length} photo(s) to ${activeCategory}!`,
+          matchedCount > 0
+            ? `Uploaded ${res.uploaded.length} photo(s) and auto-matched ${matchedCount} ${targetLabel}!`
+            : `Successfully uploaded ${res.uploaded.length} photo(s) to ${activeCategory}!`,
           'success'
         );
         setSelectedFiles([]);
@@ -576,6 +582,50 @@ export const AdminPhotoManage: React.FC = () => {
               />
             </div>
 
+            {/* Auto-Match button (supports doctors, hospitals, logos) */}
+            <button
+              type="button"
+              disabled={isAutoMatching || photos.length === 0}
+              onClick={async () => {
+                setIsAutoMatching(true);
+                try {
+                  const res = await photoManageService.autoMatch(activeCategory, false);
+                  const targetLabel = activeCategory === 'doctors' ? 'doctor(s)' : 'facility/hospital(s)';
+                  if (res.matched_count > 0) {
+                    showToast(
+                      `Auto-matched ${res.matched_count} ${targetLabel} from ${res.scanned_photos} stored photos!`,
+                      'success'
+                    );
+                  } else {
+                    showToast(
+                      `Scanned ${res.scanned_photos} photos — all matching ${targetLabel} are already linked.`,
+                      'info'
+                    );
+                  }
+                } catch (err: any) {
+                  showToast(err?.message || 'Auto-match failed.', 'error');
+                } finally {
+                  setIsAutoMatching(false);
+                }
+              }}
+              className="px-3.5 py-2 rounded-xl bg-[#0E7490] hover:bg-[#0B5E75] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+            >
+              {isAutoMatching ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {isAutoMatching
+                  ? 'Matching...'
+                  : activeCategory === 'doctors'
+                  ? 'Auto-Match Doctors'
+                  : activeCategory === 'logos'
+                  ? 'Auto-Match Logos'
+                  : 'Auto-Match Hospitals'}
+              </span>
+            </button>
+
             {/* Copy All URLs button */}
             <button
               type="button"
@@ -803,49 +853,12 @@ export const AdminPhotoManage: React.FC = () => {
               <p className="text-xs text-slate-500 font-medium">
                 Showing {(photoPage - 1) * PHOTO_PAGE_SIZE + 1} to {Math.min(photoPage * PHOTO_PAGE_SIZE, filteredPhotos.length)} of {filteredPhotos.length} photos
               </p>
-              {Math.ceil(filteredPhotos.length / PHOTO_PAGE_SIZE) > 1 && (
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhotoPage((p) => Math.max(1, p - 1));
-                      window.scrollTo({ top: 300, behavior: 'smooth' });
-                    }}
-                    disabled={photoPage === 1}
-                    className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                  >
-                    Previous
-                  </button>
-                  {Array.from({ length: Math.ceil(filteredPhotos.length / PHOTO_PAGE_SIZE) }, (_, i) => i + 1).map((pageNum) => (
-                    <button
-                      key={pageNum}
-                      type="button"
-                      onClick={() => {
-                        setPhotoPage(pageNum);
-                        window.scrollTo({ top: 300, behavior: 'smooth' });
-                      }}
-                      className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        photoPage === pageNum
-                          ? 'bg-[#2DA7B5] text-white shadow-xs font-black'
-                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhotoPage((p) => Math.min(Math.ceil(filteredPhotos.length / PHOTO_PAGE_SIZE), p + 1));
-                      window.scrollTo({ top: 300, behavior: 'smooth' });
-                    }}
-                    disabled={photoPage === Math.ceil(filteredPhotos.length / PHOTO_PAGE_SIZE)}
-                    className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
+              <Pagination
+                currentPage={photoPage}
+                totalPages={Math.ceil(filteredPhotos.length / PHOTO_PAGE_SIZE)}
+                onPageChange={setPhotoPage}
+                scrollToTop={300}
+              />
             </div>
           )}
         </>

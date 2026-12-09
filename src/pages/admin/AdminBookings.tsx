@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Pagination } from '../../components/common/Pagination';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 
 import {
@@ -2449,40 +2450,11 @@ export const AdminBookings: React.FC<AdminBookingsProps> = ({ isPendingOnly = fa
                 <p className="text-xs text-slate-500 font-medium">
                   Showing {(tablePage - 1) * TABLE_PAGE_SIZE + 1} to {Math.min(tablePage * TABLE_PAGE_SIZE, currentViewAppointments.length)} of {currentViewAppointments.length} bookings
                 </p>
-                {Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE) > 1 && (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setTablePage((p) => Math.max(1, p - 1))}
-                      disabled={tablePage === 1}
-                      className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      Previous
-                    </button>
-                    {Array.from({ length: Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE) }, (_, idx) => idx + 1).map((pageNum) => (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => setTablePage(pageNum)}
-                        className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                          tablePage === pageNum
-                            ? 'bg-[#2DA7B5] text-white shadow-xs font-black'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setTablePage((p) => Math.min(Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE), p + 1))}
-                      disabled={tablePage === Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE)}
-                      className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      Next
-                    </button>
-                  </div>
-                )}
+                <Pagination
+                  currentPage={tablePage}
+                  totalPages={Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE)}
+                  onPageChange={setTablePage}
+                />
               </div>
             )}
 
@@ -2757,40 +2729,11 @@ export const AdminBookings: React.FC<AdminBookingsProps> = ({ isPendingOnly = fa
                 <p className="text-xs text-slate-500 font-medium">
                   Showing {(tablePage - 1) * TABLE_PAGE_SIZE + 1} to {Math.min(tablePage * TABLE_PAGE_SIZE, currentViewAppointments.length)} of {currentViewAppointments.length} bookings
                 </p>
-                {Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE) > 1 && (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setTablePage((p) => Math.max(1, p - 1))}
-                      disabled={tablePage === 1}
-                      className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      Previous
-                    </button>
-                    {Array.from({ length: Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE) }, (_, idx) => idx + 1).map((pageNum) => (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => setTablePage(pageNum)}
-                        className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                          tablePage === pageNum
-                            ? 'bg-[#2DA7B5] text-white shadow-xs font-black'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => setTablePage((p) => Math.min(Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE), p + 1))}
-                      disabled={tablePage === Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE)}
-                      className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                    >
-                      Next
-                    </button>
-                  </div>
-                )}
+                <Pagination
+                  currentPage={tablePage}
+                  totalPages={Math.ceil(currentViewAppointments.length / TABLE_PAGE_SIZE)}
+                  onPageChange={setTablePage}
+                />
               </div>
             )}
 

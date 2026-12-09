@@ -185,5 +185,6 @@ export const API_ENDPOINTS = {
     PHOTOS: '/admin/photos/',
     PHOTOS_UPLOAD: '/admin/photos/upload/',
     PHOTOS_DELETE: '/admin/photos/delete/',
+    PHOTOS_AUTO_MATCH: '/admin/photos/auto-match/',
   },
 } as const;

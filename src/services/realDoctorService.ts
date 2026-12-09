@@ -25,7 +25,10 @@ interface BackendDoctor {
   name_ar?: string;
   photo?: string;
   specialty: string;
+  department?: string;
   special_interests?: string[];
+  qualifications?: string[];
+  languages?: string[];
   experience_years?: number;
   experience_text?: string;
   experience_text_ar?: string;
@@ -116,13 +119,27 @@ function mapDoctor(b: BackendDoctor): Doctor {
     isPrimary: c.is_primary,
   }));
 
+  const parsedSpecialInterests = Array.from(
+    new Set(
+      (b.special_interests || [])
+        .flatMap((entry) => String(entry || '').split(/[\r\n;]+/))
+        .map((s) => s.trim().replace(/[.;]+$/, '').trim())
+        .filter(Boolean)
+        .map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+    )
+  );
+  const qualsText = (b.qualifications || []).filter(Boolean).join(', ');
+
   return {
     id: String(b.id),
     name: b.name,
     nameAr: b.name_ar,
     photo: b.photo || DEFAULT_DOCTOR_AVATAR,
     specialty: b.specialty || '',
-    specialInterest: b.special_interests || [],
+    department: b.department || '',
+    specialInterest: parsedSpecialInterests,
+    qualifications: b.qualifications || [],
+    languages: b.languages || [],
     experience,
     experienceAr: b.experience_text_ar,
     rating: Number(b.rating || 0),
@@ -139,7 +156,7 @@ function mapDoctor(b: BackendDoctor): Doctor {
     affiliatedClinics,
     about: b.about || '',
     aboutAr: b.about_ar,
-    education: b.education || '',
+    education: b.education || qualsText,
     availableDays: b.available_days || b.schedule?.available_days || [],
     availableSlots: b.available_slots || b.schedule?.standard_slots || [],
   };

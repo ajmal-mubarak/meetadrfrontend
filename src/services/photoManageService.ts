@@ -34,7 +34,44 @@ export interface PhotoUploadResponse {
   total: number;
   uploaded_count: number;
   uploaded: StoragePhotoItem[];
+  matched_doctors_count?: number;
+  matched_doctors?: Array<{
+    doctor_id: string;
+    doctor_name: string;
+    photo_url: string;
+    filename: string;
+  }>;
+  matched_facilities_count?: number;
+  matched_facilities?: Array<{
+    facility_id: string;
+    facility_type: string;
+    facility_name: string;
+    field: string;
+    url: string;
+    filename: string;
+  }>;
   errors: Array<{ name: string; error: string }>;
+}
+
+export interface PhotoAutoMatchResponse {
+  success: boolean;
+  category?: PhotoCategory;
+  scanned_photos: number;
+  matched_count: number;
+  matched_doctors?: Array<{
+    doctor_id: string;
+    doctor_name: string;
+    photo_url: string;
+    filename: string;
+  }>;
+  matched_facilities?: Array<{
+    facility_id: string;
+    facility_type: string;
+    facility_name: string;
+    field: string;
+    url: string;
+    filename: string;
+  }>;
 }
 
 export const photoManageService = {
@@ -91,6 +128,20 @@ export const photoManageService = {
       success: Boolean(res?.success),
       deleted_count: res?.deleted_count ?? paths.length,
     };
+  },
+
+  /**
+   * Auto-match stored photos/logos in Supabase Storage to Doctor/Hospital/Clinic records by name.
+   */
+  async autoMatch(category: PhotoCategory = 'doctors', overwrite: boolean = false): Promise<PhotoAutoMatchResponse> {
+    return await apiClient.post<PhotoAutoMatchResponse>(API_ENDPOINTS.ADMIN.PHOTOS_AUTO_MATCH, {
+      category,
+      overwrite,
+    });
+  },
+
+  async autoMatchDoctors(overwrite: boolean = false): Promise<PhotoAutoMatchResponse> {
+    return this.autoMatch('doctors', overwrite);
   },
 };
 

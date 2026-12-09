@@ -9,6 +9,7 @@ import { UAE_EMIRATES } from '../../services/locationService';
 import { useTranslation } from '../../i18n';
 import { CustomDropdown, DropdownOption } from '../../components/common/CustomDropdown';
 import { InsurancePicker } from '../../components/common/InsurancePicker';
+import { Pagination } from '../../components/common/Pagination';
 
 export const HospitalList: React.FC = () => {
   const { t, translateSpecialty, translateLocation, isArabic, translateHospitalName, translateHospitalAbout } = useTranslation();
@@ -349,52 +350,13 @@ export const HospitalList: React.FC = () => {
                     : `Showing ${(currentPage - 1) * ITEMS_PER_PAGE + 1} to ${Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of ${filtered.length} hospitals`}
                 </p>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCurrentPage((p) => Math.max(1, p - 1));
-                      window.scrollTo({ top: 200, behavior: 'smooth' });
-                    }}
-                    disabled={currentPage === 1}
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                  >
-                    {isArabic ? 'السابق' : 'Previous'}
-                  </button>
-
-                  {Array.from({ length: Math.ceil(filtered.length / ITEMS_PER_PAGE) }).map((_, i) => {
-                    const pageNum = i + 1;
-                    return (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => {
-                          setCurrentPage(pageNum);
-                          window.scrollTo({ top: 200, behavior: 'smooth' });
-                        }}
-                        className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                          currentPage === pageNum
-                            ? 'bg-[#2DA7B5] text-white shadow-xs font-black'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCurrentPage((p) => Math.min(Math.ceil(filtered.length / ITEMS_PER_PAGE), p + 1));
-                      window.scrollTo({ top: 200, behavior: 'smooth' });
-                    }}
-                    disabled={currentPage === Math.ceil(filtered.length / ITEMS_PER_PAGE)}
-                    className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all cursor-pointer"
-                  >
-                    {isArabic ? 'التالي' : 'Next'}
-                  </button>
-                </div>
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={Math.ceil(filtered.length / ITEMS_PER_PAGE)}
+                  onPageChange={setCurrentPage}
+                  isArabic={isArabic}
+                  scrollToTop={200}
+                />
               </div>
             )}
           </div>

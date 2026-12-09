@@ -28,6 +28,7 @@ import { Hospital, Doctor } from '../../types';
 import { useTranslation } from '../../i18n';
 import { HospitalBrandLogo } from '../../components/common/HospitalLogos';
 import { DoctorCard } from '../../components/common/DoctorCard';
+import { ExpandablePillList } from '../../components/common/ExpandablePillList';
 
 const KNOWN_LOGO_IDS = new Set([
   'hosp_ahd', 'hosp_cmc', 'hosp_1', 'hosp_2', 'hosp_3',
@@ -400,7 +401,11 @@ export const HospitalDetails: React.FC = () => {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
                   {t('hospitals.keyDepartments')}
                 </h3>
-                <div className="flex flex-wrap gap-2">
+                <ExpandablePillList
+                  collapsedMaxHeight={108}
+                  className="flex flex-wrap gap-2"
+                  isArabic={isArabic}
+                >
                   {displaySpecialties.map((spec) => {
                     const isSelected = selectedSpecialty.toLowerCase() === spec.toLowerCase();
                     return (
@@ -411,7 +416,7 @@ export const HospitalDetails: React.FC = () => {
                           const el = document.getElementById('doctors-section');
                           if (el) el.scrollIntoView({ behavior: 'smooth' });
                         }}
-                        className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-3.5 py-1.5 rounded-xl text-xs leading-4 font-semibold border transition-colors cursor-pointer flex items-center gap-1.5 ${
                           isSelected
                             ? 'bg-[#2DA7B5] text-white border-[#23929F] shadow-xs'
                             : 'bg-[#E8F6F8] text-[#0E7490] border-[#CDEBF0] hover:bg-[#D4EFF3]'
@@ -421,7 +426,7 @@ export const HospitalDetails: React.FC = () => {
                       </button>
                     );
                   })}
-                </div>
+                </ExpandablePillList>
               </div>
             </div>
 
@@ -580,16 +585,20 @@ export const HospitalDetails: React.FC = () => {
                     <p className="text-xs text-slate-600 leading-relaxed mb-4">
                       {t('hospitals.insuranceNote')}
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <ExpandablePillList
+                      collapsedMaxHeight={92}
+                      className="flex flex-wrap gap-1.5"
+                      isArabic={isArabic}
+                    >
                       {plans.map((ins) => (
                         <span
                           key={ins}
-                          className="px-2.5 py-1 bg-[#F8FAFC] border border-[#E2EBF0] rounded-lg text-[11px] font-medium text-slate-700"
+                          className="px-2.5 py-1 leading-4 bg-[#F8FAFC] border border-[#E2EBF0] rounded-lg text-[11px] font-medium text-slate-700"
                         >
                           {ins}
                         </span>
                       ))}
-                    </div>
+                    </ExpandablePillList>
                   </>
                 ) : (
                   <p className="text-xs text-slate-400 italic">

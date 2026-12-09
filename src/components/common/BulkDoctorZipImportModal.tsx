@@ -184,12 +184,29 @@ export const BulkDoctorZipImportModal: React.FC<BulkDoctorZipImportModalProps> =
   };
 
   // ── Template Download ───────────────────────────────────────────────────────
-  const handleDownloadTemplate = () => {
+  const handleDownloadTemplate = async () => {
     const endpoint = scope === 'admin'
       ? '/admin/import/doctors-zip/template/'
-      : '/facilities/doctors/import-zip/template/';
+      : '/facility/doctors/import-zip/template/';
     const url = buildApiUrl(endpoint);
-    window.open(url, '_blank');
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', 'Enterprise_Doctor_ZIP_Template.xlsx');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+      showToast('Template downloaded successfully.', 'success');
+    } catch {
+      showToast('Could not download the template. Please try again.', 'error');
+    }
   };
 
   // ── Validation & Preview ────────────────────────────────────────────────────
@@ -214,7 +231,7 @@ export const BulkDoctorZipImportModal: React.FC<BulkDoctorZipImportModalProps> =
 
       const endpoint = scope === 'admin'
         ? '/admin/import/doctors-zip/preview/'
-        : '/facilities/doctors/import-zip/preview/';
+        : '/facility/doctors/import-zip/preview/';
 
       const res = await apiClient.post<PreviewResponse>(endpoint, formData);
       setPreviewResult(res);
@@ -250,7 +267,7 @@ export const BulkDoctorZipImportModal: React.FC<BulkDoctorZipImportModalProps> =
 
       const endpoint = scope === 'admin'
         ? '/admin/import/doctors-zip/execute/'
-        : '/facilities/doctors/import-zip/execute/';
+        : '/facility/doctors/import-zip/execute/';
 
       const res = await apiClient.post<{ job_id: string; message: string }>(endpoint, formData);
       const activeJobId = res.job_id || jobId;
@@ -273,7 +290,7 @@ export const BulkDoctorZipImportModal: React.FC<BulkDoctorZipImportModalProps> =
   const startPolling = (currentJobId: string) => {
     const statusEndpoint = scope === 'admin'
       ? `/admin/import/doctors-zip/status/${currentJobId}/`
-      : `/facilities/doctors/import-zip/status/${currentJobId}/`;
+      : `/facility/doctors/import-zip/status/${currentJobId}/`;
 
     if (pollTimerRef.current) clearInterval(pollTimerRef.current);
 

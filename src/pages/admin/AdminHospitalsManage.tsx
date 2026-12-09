@@ -1684,6 +1684,8 @@ export const AdminHospitalsManage: React.FC = () => {
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">User Name (Login email/ID) <span className="text-rose-500">*</span></label>
 <input type="text" required
+                      autoComplete="off"
+                      name="facility_admin_username"
                       placeholder="e.g. hospital_admin or admin@hospital.ae"
                       value={addForm.username}
                       onChange={(e) => setAddForm({ ...addForm, username: e.target.value })}
@@ -1696,6 +1698,8 @@ export const AdminHospitalsManage: React.FC = () => {
                       <input
                         type={showAddPassword ? "text" : "password"}
                         required
+                        autoComplete="new-password"
+                        name="facility_admin_password"
                         placeholder="e.g. Hospital@12345"
                         value={addForm.password}
                         onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
@@ -2017,6 +2021,8 @@ export const AdminHospitalsManage: React.FC = () => {
                     <label className="block font-bold text-slate-700 mb-1">User Name (Login email/ID)</label>
                     <input
                       type="text"
+                      autoComplete="off"
+                      name="edit_facility_admin_username"
                       placeholder="e.g. hospital_admin or admin@hospital.ae"
                       value={editForm.username}
                       onChange={(e) => setEditForm({ ...editForm, username: e.target.value })}
@@ -2028,6 +2034,8 @@ export const AdminHospitalsManage: React.FC = () => {
                     <div className="relative">
                       <input
                         type={showEditPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        name="edit_facility_admin_password"
                         placeholder="Enter new password"
                         value={editForm.password}
                         onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}

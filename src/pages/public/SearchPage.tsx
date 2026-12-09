@@ -26,6 +26,7 @@ import { useToast } from '../../context/ToastContext';
 import { CustomDropdown, DropdownOption } from '../../components/common/CustomDropdown';
 import { DoctorCard } from '../../components/common/DoctorCard';
 import { InsurancePicker } from '../../components/common/InsurancePicker';
+import { Pagination } from '../../components/common/Pagination';
 
 // Flexible fuzzy specialty stem matcher
 function matchesSpecialty(providerSpecialty: string, selectedSpec: string): boolean {
@@ -522,49 +523,13 @@ export const SearchPage: React.FC = () => {
         <span className="text-xs text-slate-500 font-semibold">
           Showing {Math.min(totalItems, (currentPage - 1) * PAGE_SIZE + 1)}–{Math.min(totalItems, currentPage * PAGE_SIZE)} of {totalItems}
         </span>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            type="button"
-            disabled={currentPage <= 1}
-            onClick={() => {
-              onPageChange(currentPage - 1);
-              window.scrollTo({ top: 220, behavior: 'smooth' });
-            }}
-            className="px-3 py-1.5 rounded-xl border border-[#CBD5E1] text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all flex items-center gap-1"
-          >
-            <ChevronLeft className="w-3.5 h-3.5 rtl:rotate-180" />
-            <span>Previous</span>
-          </button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => {
-                onPageChange(p);
-                window.scrollTo({ top: 220, behavior: 'smooth' });
-              }}
-              className={`w-8 h-8 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                p === currentPage
-                  ? 'bg-[#2DA7B5] text-white shadow-xs font-black'
-                  : 'text-slate-700 hover:bg-slate-100 border border-[#E2EBF0]'
-              }`}
-            >
-              {p}
-            </button>
-          ))}
-          <button
-            type="button"
-            disabled={currentPage >= totalPages}
-            onClick={() => {
-              onPageChange(currentPage + 1);
-              window.scrollTo({ top: 220, behavior: 'smooth' });
-            }}
-            className="px-3 py-1.5 rounded-xl border border-[#CBD5E1] text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-all flex items-center gap-1"
-          >
-            <span>Next</span>
-            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-          </button>
-        </div>
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+          isArabic={isArabic}
+          scrollToTop={220}
+        />
       </div>
     );
   };

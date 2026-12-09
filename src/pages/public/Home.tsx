@@ -547,6 +547,50 @@ export const Home: React.FC = () => {
   // Top hospital partners (8 hospitals across 2 lines) — uses real backend data
   const partnerHospitals = realHospitals.slice(0, 8);
 
+  // Deduplicated logo-only partners (1 logo per hospital brand, never repeated per branch)
+  const uniqueBrandPartners = useMemo(() => {
+    const BRAND_GROUPS = [
+      'aster',
+      'medcare',
+      'zulekha',
+      'mediclinic',
+      'nmc',
+      'burjeel',
+      'thumbay',
+      'medeor',
+      'llh',
+      'saudi german',
+      'al zahra',
+      'emirates hospital',
+      'canadian specialist',
+      'american hospital',
+      'cleveland clinic',
+      'kings college',
+      'prime hospital',
+    ];
+    const seenBrands = new Set<string>();
+    const seenLogos = new Set<string>();
+    const result: typeof realHospitals = [];
+
+    for (const hosp of realHospitals) {
+      const hasLogo = Boolean(hosp.logo || KNOWN_LOGO_IDS.has(hosp.id));
+      if (!hasLogo) continue;
+
+      const lowerName = (hosp.name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const matchedChain = BRAND_GROUPS.find((b) => lowerName.includes(b));
+      const brandKey = matchedChain || lowerName.split(/\s+(?:dubai|sharjah|abu|ajman|rak|fujairah|al|mankhool|qusais|safa|barsha)\b/)[0].trim() || lowerName;
+
+      if (seenBrands.has(brandKey)) continue;
+      if (hosp.logo && seenLogos.has(hosp.logo)) continue;
+
+      seenBrands.add(brandKey);
+      if (hosp.logo) seenLogos.add(hosp.logo);
+      result.push(hosp);
+    }
+
+    return result;
+  }, [realHospitals]);
+
   // Current Emirate display text and airport/IATA tag
   const currentEmirateDisplay = (() => {
     if (selectedEmirate === 'auto') {
@@ -1193,48 +1237,43 @@ export const Home: React.FC = () => {
               </span>
             </div>
 
-            <div className="relative overflow-hidden py-3 bg-white border border-[#E2EBF0] rounded-2xl shadow-xs marquee-track-container" dir="ltr">
-              {/* Subtle edge fade overlays */}
-              <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-24 bg-gradient-to-r from-white via-white/80 to-transparent z-10" />
-              <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-24 bg-gradient-to-l from-white via-white/80 to-transparent z-10" />
+            <div className="relative overflow-hidden py-3.5 px-4 bg-white border border-[#E2EBF0] rounded-2xl shadow-xs marquee-track-container" dir="ltr">
+              {uniqueBrandPartners.length > 6 && (
+                <>
+                  {/* Subtle edge fade overlays */}
+                  <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-24 bg-gradient-to-r from-white via-white/80 to-transparent z-10" />
+                  <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-24 bg-gradient-to-l from-white via-white/80 to-transparent z-10" />
+                </>
+              )}
 
-              <div className="animate-slide-left gap-3 sm:gap-4 items-center" dir="ltr">
-                {[...realHospitals, ...realHospitals].map((hosp, idx) => (
+              <div
+                className={
+                  uniqueBrandPartners.length > 6
+                    ? 'animate-slide-left gap-8 sm:gap-12 items-center'
+                    : 'flex flex-wrap items-center justify-center gap-8 sm:gap-12'
+                }
+                dir="ltr"
+              >
+                {(uniqueBrandPartners.length > 6
+                  ? [...uniqueBrandPartners, ...uniqueBrandPartners]
+                  : uniqueBrandPartners
+                ).map((hosp, idx) => (
                   <Link
                     to={`/hospitals/${hosp.id}`}
                     key={`partner-ticker-${hosp.id}-${idx}`}
-                    className="inline-flex items-center justify-center px-2 sm:px-3 py-1.5 shrink-0 group cursor-pointer transition-all duration-200 hover:scale-105 opacity-90 hover:opacity-100"
+                    title={hosp.name}
+                    aria-label={hosp.name}
+                    className="inline-flex items-center justify-center px-2 py-1 shrink-0 group cursor-pointer transition-all duration-200 hover:scale-105 opacity-90 hover:opacity-100"
                   >
                     {hosp.logo ? (
-                      <div className="flex items-center gap-2.5">
-                        <img
-                          src={hosp.logo}
-                          alt={hosp.name}
-                          className="h-8 sm:h-9 w-auto max-w-[110px] object-contain rounded"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="flex flex-col items-start">
-                          <span className="text-xs font-bold text-slate-800 whitespace-nowrap leading-tight">{hosp.name}</span>
-                          {hosp.location && (
-                            <span className="text-[10px] text-slate-400 whitespace-nowrap leading-tight flex items-center gap-0.5">
-                              <MapPin className="w-2.5 h-2.5 shrink-0" />
-                              {hosp.location}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ) : KNOWN_LOGO_IDS.has(hosp.id) ? (
-                      <HospitalBrandLogo hospitalId={hosp.id} className="h-8 sm:h-9 w-auto" theme="light" />
+                      <img
+                        src={hosp.logo}
+                        alt={hosp.name}
+                        className="h-9 sm:h-11 w-auto max-w-[140px] object-contain rounded"
+                        referrerPolicy="no-referrer"
+                      />
                     ) : (
-                      <div className="flex flex-col items-start">
-                        <span className="text-xs font-bold text-slate-800 whitespace-nowrap leading-tight">{hosp.name}</span>
-                        {hosp.location && (
-                          <span className="text-[10px] text-slate-400 whitespace-nowrap leading-tight flex items-center gap-0.5">
-                            <MapPin className="w-2.5 h-2.5 shrink-0" />
-                            {hosp.location}
-                          </span>
-                        )}
-                      </div>
+                      <HospitalBrandLogo hospitalId={hosp.id} className="h-9 sm:h-11 w-auto" theme="light" />
                     )}
                   </Link>
                 ))}
