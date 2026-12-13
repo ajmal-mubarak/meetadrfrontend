@@ -19,11 +19,14 @@ import {
   CalendarCheck2,
   CalendarX2,
   Filter,
+  FlaskConical,
+  Home,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useTranslation } from '../../i18n';
 import { realBookingService } from '../../services/realBookingService';
+import { realLabService, LabBookingItem } from '../../services/realLabService';
 import { Appointment } from '../../types';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { CancelModal } from '../../components/common/CancelModal';
@@ -38,6 +41,8 @@ export const PatientBookings: React.FC = () => {
   const { t, translateSpecialty, isRTL, isArabic } = useTranslation();
 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [labBookings, setLabBookings] = useState<LabBookingItem[]>([]);
+  const [bookingCategory, setBookingCategory] = useState<'doctors' | 'labs'>('doctors');
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'confirmed' | 'completed' | 'cancelled'>('all');
   const [search, setSearch] = useState<string>('');
   const [now, setNow] = useState<number>(Date.now());
@@ -51,12 +56,17 @@ export const PatientBookings: React.FC = () => {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const data = await realBookingService.getMyAppointments();
+      const [data, labData] = await Promise.all([
+        realBookingService.getMyAppointments(),
+        realLabService.getMyLabBookings().catch(() => [] as LabBookingItem[]),
+      ]);
       setAppointments(data);
+      setLabBookings(labData);
     } catch (err: any) {
       // If user is not authenticated or backend returns error, show empty list gracefully
       console.error('Failed to load appointments:', err);
       setAppointments([]);
+      setLabBookings([]);
     } finally {
       setIsLoading(false);
     }
@@ -172,14 +182,166 @@ export const PatientBookings: React.FC = () => {
                 : 'Track, manage, and view your upcoming and past consultation bookings'}
             </p>
           </div>
-          <Link
-            to="/doctors"
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#2DA7B5] hover:bg-[#23929F] text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 self-start sm:self-auto active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{isArabic ? 'حجز استشارة جديدة' : 'Book New Consultation'}</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+            <Link
+              to="/labs"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-[#E8F6F8] text-[#0E7490] border border-[#CDEBF0] rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95"
+            >
+              <FlaskConical className="w-4 h-4" />
+              <span>{isArabic ? 'حجز فحص مخبري' : 'Book Lab Test'}</span>
+            </Link>
+            <Link
+              to="/doctors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#2DA7B5] hover:bg-[#23929F] text-white rounded-xl text-xs font-bold transition-all shadow-xs active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{isArabic ? 'حجز استشارة جديدة' : 'Book New Consultation'}</span>
+            </Link>
+          </div>
         </div>
+
+        {/* Category Switcher: Doctor Consultations vs Lab Test Bookings */}
+        <div className="inline-flex rounded-2xl bg-white border border-[#E2EBF0] p-1.5 gap-1.5 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setBookingCategory('doctors')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
+              bookingCategory === 'doctors'
+                ? 'bg-[#2DA7B5] text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{isArabic ? 'استشارات الأطباء' : 'Doctor Consultations'}</span>
+            <span className="text-[10px] opacity-80">({appointments.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBookingCategory('labs')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors ${
+              bookingCategory === 'labs'
+                ? 'bg-[#2DA7B5] text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <FlaskConical className="w-3.5 h-3.5" />
+            <span>{isArabic ? 'فحوصات المختبر' : 'Lab Test Bookings'}</span>
+            <span className="text-[10px] opacity-80">({labBookings.length})</span>
+          </button>
+        </div>
+
+        {bookingCategory === 'labs' ? (
+          <div className="space-y-4">
+            {isLoading ? (
+              <div className="bg-white rounded-3xl border border-[#E2EBF0] p-16 text-center shadow-xs">
+                <div className="w-10 h-10 border-3 border-[#2DA7B5] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+                <p className="text-xs font-bold text-slate-500">Loading lab bookings...</p>
+              </div>
+            ) : labBookings.length === 0 ? (
+              <div className="bg-white rounded-3xl border border-[#E2EBF0] p-12 text-center shadow-xs space-y-3">
+                <div className="w-14 h-14 rounded-2xl bg-[#E8F6F8] text-[#0E7490] flex items-center justify-center mx-auto border border-[#CDEBF0]">
+                  <FlaskConical className="w-7 h-7" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {isArabic ? 'لا توجد حجوزات مختبر بعد' : 'No Lab Bookings Yet'}
+                </h3>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  {isArabic
+                    ? 'تصفح المختبرات المعتمدة واحجز فحوصات الدم والأشعة والباقات الصحية بسهولة.'
+                    : 'Browse accredited labs to book blood tests, screenings, or health packages.'}
+                </p>
+                <Link
+                  to="/labs"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#2DA7B5] hover:bg-[#23929F] text-white rounded-xl text-xs font-bold shadow-xs"
+                >
+                  <FlaskConical className="w-4 h-4" />
+                  <span>{isArabic ? 'استعرض المختبرات' : 'Browse Labs & Tests'}</span>
+                </Link>
+              </div>
+            ) : (
+              labBookings.map((lb) => {
+                const countdown =
+                  lb.status === 'pending' || lb.status === 'confirmed'
+                    ? formatCountdown({ date: lb.date, timeSlot: lb.time_slot } as any, now, isArabic)
+                    : '';
+                return (
+                  <div
+                    key={lb.id}
+                    className="bg-white rounded-3xl border border-[#E2EBF0] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  >
+                    <div className="space-y-2 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-black text-slate-900">{lb.lab_name}</span>
+                        <StatusBadge status={lb.status} />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E8F6F8] text-[#0E7490] border border-[#CDEBF0]">
+                          {lb.collection_type === 'home_collection' ? (
+                            <Home className="w-3 h-3" />
+                          ) : (
+                            <Building2 className="w-3 h-3" />
+                          )}
+                          <span>
+                            {lb.collection_type === 'home_collection'
+                              ? (isArabic ? 'سحب منزلي' : 'Home Collection')
+                              : (isArabic ? 'زيارة المختبر' : 'Lab Visit')}
+                          </span>
+                        </span>
+                        {countdown && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                            <Clock className="w-3 h-3" />
+                            {countdown}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                        {lb.lab_location && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 text-[#2DA7B5]" />
+                            {lb.lab_location}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          {formatDateDDMMYYYY(lb.date)} • {lb.time_slot}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {(lb.selected_tests || []).map((tName) => (
+                          <span
+                            key={tName}
+                            className="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-50 text-slate-700 border border-slate-200"
+                          >
+                            {tName}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {(lb.status === 'pending' || lb.status === 'confirmed') && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await realLabService.cancelMyLabBooking(lb.id, 'Cancelled by patient');
+                            showToast(isArabic ? 'تم إلغاء حجز المختبر.' : 'Lab booking cancelled.', 'info');
+                            loadData();
+                          } catch (err: any) {
+                            showToast(err?.message || 'Could not cancel lab booking.', 'error');
+                          }
+                        }}
+                        className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold shrink-0 self-start md:self-auto cursor-pointer"
+                      >
+                        {isArabic ? 'إلغاء الحجز' : 'Cancel Booking'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : (
+        <>
 
         {/* ── 1. METRICS OVERVIEW ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -519,6 +681,8 @@ export const PatientBookings: React.FC = () => {
             );
           })}
         </div>
+      )}
+      </>
       )}
 
       {/* ── 5. MODALS ── */}

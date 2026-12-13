@@ -18,6 +18,7 @@ import {
   LogIn,
   Hospital,
   LayoutDashboard,
+  FlaskConical,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -115,6 +116,7 @@ export const Header: React.FC = () => {
     { name: t('navigation.home'), path: '/', icon: HomeIcon },
     { name: t('navigation.findDoctor'), path: '/doctors', icon: Stethoscope },
     { name: t('navigation.hospitals'), path: '/hospitals', icon: Hospital },
+    { name: isRTL ? 'المختبرات' : 'Labs', path: '/labs', icon: FlaskConical },
   ];
 
   // Company dropdown links

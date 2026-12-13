@@ -32,6 +32,7 @@ import { ClinicList } from './pages/public/ClinicList';
 import { ClinicDetails } from './pages/public/ClinicDetails';
 import { SpecialtiesPage } from './pages/public/SpecialtiesPage';
 import { ConditionsPage } from './pages/public/ConditionsPage';
+import { LabList } from './pages/public/LabList';
 import { NotFoundPage } from './pages/public/NotFoundPage';
 
 import { JoinProviderPage } from './pages/public/JoinProviderPage';
@@ -80,6 +81,8 @@ import { AdminDoctors } from './pages/admin/AdminDoctors';
 import { AdminHospitalsVerification } from './pages/admin/AdminHospitalsVerification';
 import { AdminDoctorsManage } from './pages/admin/AdminDoctorsManage';
 import { AdminHospitalsManage } from './pages/admin/AdminHospitalsManage';
+import { AdminLabsManage } from './pages/admin/AdminLabsManage';
+import { AdminLabBookings } from './pages/admin/AdminLabBookings';
 import { AdminPatients } from './pages/admin/AdminPatients';
 import { AdminProviders } from './pages/admin/AdminProviders';
 import { AdminBookings } from './pages/admin/AdminBookings';
@@ -159,6 +162,7 @@ export default function App() {
                   <Route path="/hospitals/:id" element={<HospitalDetails />} />
                   <Route path="/clinics" element={<ClinicList />} />
                   <Route path="/clinics/:id" element={<ClinicDetails />} />
+                  <Route path="/labs" element={<LabList />} />
                   <Route path="/specialties" element={<SpecialtiesPage />} />
                   <Route path="/conditions" element={<ConditionsPage />} />
                   <Route path="/diseases" element={<Navigate to="/conditions" replace />} />
@@ -266,10 +270,13 @@ export default function App() {
                   <Route path="doctors" element={<AdminDoctors />} />
                   <Route path="doctors-manage" element={<AdminDoctorsManage />} />
                   <Route path="hospitals" element={<AdminHospitalsManage />} />
+                  <Route path="labs" element={<AdminLabsManage />} />
+                  <Route path="lab-bookings" element={<AdminLabBookings />} />
                   <Route path="patients" element={<AdminPatients />} />
                   <Route path="providers" element={<AdminProviders />} />
                   <Route path="pending" element={<AdminBookings isPendingOnly={true} />} />
                   <Route path="bookings" element={<AdminBookings />} />
+                  <Route path="lab-bookings" element={<AdminLabBookings />} />
                   <Route path="requests" element={<AdminRequests />} />
                   <Route path="reports" element={<AdminReports />} />
                   <Route path="photos" element={<AdminPhotoManage />} />
@@ -288,6 +295,7 @@ export default function App() {
                   <Route index element={<Navigate to="/subadmin/bookings" replace />} />
                   <Route path="pending" element={<AdminBookings isPendingOnly={true} />} />
                   <Route path="bookings" element={<AdminBookings />} />
+                  <Route path="lab-bookings" element={<AdminLabBookings />} />
                   <Route path="doctors" element={<AdminDoctors />} />
                   <Route path="providers" element={<AdminHospitalsVerification />} />
                   <Route path="hospitals" element={<AdminHospitalsVerification />} />

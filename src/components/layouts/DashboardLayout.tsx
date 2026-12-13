@@ -18,6 +18,7 @@ import {
   Menu,
   X,
   Image as ImageIcon,
+  FlaskConical,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -25,6 +26,7 @@ import { useTranslation } from '../../i18n';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { NotificationBell } from '../common/NotificationBell';
 import { realAdminService } from '../../services/realAdminService';
+import { realLabService } from '../../services/realLabService';
 
 interface DashboardLayoutProps {
   children?: React.ReactNode;
@@ -57,7 +59,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   // Sub-admin restricted pages guard
   useEffect(() => {
     if (user?.role === 'subadmin') {
-      const restrictedPaths = ['/admin/doctors-manage', '/admin/hospitals', '/admin/patients', '/admin/requests', '/admin/dashboard'];
+      const restrictedPaths = ['/admin/doctors-manage', '/admin/hospitals', '/admin/labs', '/admin/patients', '/admin/requests', '/admin/dashboard'];
       if (restrictedPaths.some((p) => location.pathname.startsWith(p))) {
         navigate('/subadmin/bookings', { replace: true });
         showToast(
@@ -71,14 +73,19 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
   }, [location.pathname, user?.role]);
 
   const [pendingBookingsCount, setPendingBookingsCount] = useState<number>(0);
+  const [pendingLabBookingsCount, setPendingLabBookingsCount] = useState<number>(0);
 
   useEffect(() => {
     if (user?.role === 'admin' || user?.role === 'subadmin') {
       const fetchPendingCount = async () => {
         try {
-          const list = await realAdminService.getBookings({ status: 'pending' });
+          const [list, labRes] = await Promise.all([
+            realAdminService.getBookings({ status: 'pending' }),
+            realLabService.getAdminLabBookings({ status: 'pending' }).catch(() => ({ pending_count: 0 })),
+          ]);
           const count = list.filter((b: any) => b.status === 'pending').length;
           setPendingBookingsCount(count);
+          setPendingLabBookingsCount(labRes.pending_count ?? 0);
         } catch {
           // ignore
         }
@@ -91,9 +98,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
       };
 
       window.addEventListener('meetadr:booking_updated', handleUpdate);
+      window.addEventListener('meetadr:lab_booking_updated', handleUpdate);
       const interval = setInterval(fetchPendingCount, 10000);
       return () => {
         window.removeEventListener('meetadr:booking_updated', handleUpdate);
+        window.removeEventListener('meetadr:lab_booking_updated', handleUpdate);
         clearInterval(interval);
       };
     }
@@ -153,6 +162,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           badge: pendingBookingsCount,
         },
         {
+          name: isArabic ? 'حجوزات المختبرات' : 'Lab Bookings',
+          path: '/subadmin/lab-bookings',
+          icon: FlaskConical,
+          badge: pendingLabBookingsCount,
+        },
+        {
           name: isArabic ? 'سجل الحجوزات' : 'Bookings Registry',
           path: '/subadmin/bookings',
           icon: Calendar,
@@ -189,9 +204,16 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           icon: Clock,
           badge: pendingBookingsCount,
         },
+        {
+          name: isArabic ? 'حجوزات المختبرات' : 'Lab Bookings',
+          path: '/admin/lab-bookings',
+          icon: FlaskConical,
+          badge: pendingLabBookingsCount,
+        },
         { name: t('navigation.doctorsVerification') || 'Doctors Verification', path: '/admin/doctors', icon: ShieldCheck },
         { name: t('navigation.doctorsManagement') || 'Doctors Management', path: '/admin/doctors-manage', icon: Stethoscope },
         { name: t('navigation.hospitalsManagement') || 'Hospitals Management', path: '/admin/hospitals', icon: Building2 },
+        { name: isArabic ? 'إدارة المختبرات' : 'Lab Manage', path: '/admin/labs', icon: FlaskConical },
         { name: isArabic ? 'إدارة الصور والوسائط' : (t('navigation.photoManage') || 'Photo Manage'), path: '/admin/photos', icon: ImageIcon },
         { name: t('navigation.patientManagement') || 'Patient Management', path: '/admin/patients', icon: Users },
         { name: t('navigation.providersDirectory'), path: '/admin/providers', icon: UserCheck },

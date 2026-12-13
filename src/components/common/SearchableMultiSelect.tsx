@@ -14,6 +14,9 @@ interface SearchableMultiSelectProps {
   disabled?: boolean;
   className?: string;
   required?: boolean;
+  customAddLabel?: string;
+  customInputPlaceholder?: string;
+  customHintText?: string;
 }
 
 export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
@@ -29,6 +32,9 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
   disabled = false,
   className = '',
   required = false,
+  customAddLabel = 'Add Custom Insurance',
+  customInputPlaceholder = 'Enter custom insurance name...',
+  customHintText = 'Press Enter to add custom insurance',
 }) => {
   const currentSelected = useMemo(() => selected || values || [], [selected, values]);
 
@@ -246,7 +252,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
                           setCustomInputValue('');
                         }
                       }}
-                      placeholder="Enter custom insurance name..."
+                      placeholder={customInputPlaceholder}
                       className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded-lg focus:outline-hidden focus:border-[#2DA7B5] font-medium"
                       autoFocus
                     />
@@ -275,7 +281,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
                     </button>
                   </div>
                   <span className="text-[10px] text-slate-400 block px-1">
-                    Press Enter to add custom insurance
+                    {customHintText}
                   </span>
                 </div>
               ) : (
@@ -285,7 +291,7 @@ export const SearchableMultiSelect: React.FC<SearchableMultiSelectProps> = ({
                   className="w-full py-1.5 px-3 text-xs font-bold text-[#0E7490] hover:text-[#0b5c73] bg-white hover:bg-[#EBF7F9] border border-dashed border-[#2DA7B5]/40 hover:border-[#2DA7B5] rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-2xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add Custom Insurance</span>
+                  <span>{customAddLabel}</span>
                 </button>
               )}
             </div>

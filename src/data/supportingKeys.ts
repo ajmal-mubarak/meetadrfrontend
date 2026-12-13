@@ -1887,3 +1887,28 @@ export const SUPPORTING_INSURANCES: string[] = [
   'Wateen TPA',
   'Other / Custom Insurance',
 ];
+
+export const SUPPORTING_LAB_TESTS: string[] = [
+  'Blood Tests',
+  'Diabetes Tests',
+  'Liver Function Tests',
+  'Kidney Function Tests',
+  'Thyroid Tests',
+  'Vitamins & Minerals',
+  'Hormonal Tests',
+  'Lipid Profile & Heart Tests',
+  'Urine Tests',
+  'Stool Tests',
+  'Allergy Tests',
+  'Fertility Tests',
+  'Cancer Screening',
+  'Infection & Disease Screening',
+  'STD / STI Tests',
+  'Pregnancy Tests',
+  'Imaging & Radiology',
+  'Cardiac Diagnostics',
+  'Respiratory Tests',
+  'Microbiology Tests',
+  'Histopathology & Biopsy',
+  'Health Checkup Packages',
+];

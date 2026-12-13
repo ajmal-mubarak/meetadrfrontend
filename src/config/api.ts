@@ -90,6 +90,15 @@ export const API_ENDPOINTS = {
     PROFILE: '/patient/profile/',
     DEPENDENTS: '/patient/dependents/',
     DEPENDENT_DETAIL: (id: string) => `/patient/dependents/${id}/`,
+    LAB_BOOKINGS: '/patient/lab-bookings/',
+    LAB_BOOKING_CANCEL: (id: string) => `/patient/lab-bookings/${id}/cancel/`,
+  },
+
+  // Diagnostic Labs (Public & Booking)
+  LABS: {
+    LIST: '/labs/',
+    DETAIL: (id: string) => `/labs/${id}/`,
+    BOOK: (id: string) => `/labs/${id}/book/`,
   },
 
   // Doctors & Doctor Portal
@@ -186,5 +195,11 @@ export const API_ENDPOINTS = {
     PHOTOS_UPLOAD: '/admin/photos/upload/',
     PHOTOS_DELETE: '/admin/photos/delete/',
     PHOTOS_AUTO_MATCH: '/admin/photos/auto-match/',
+    LABS: '/admin/labs/',
+    LAB_DETAIL: (id: string) => `/admin/labs/${id}/`,
+    LAB_STATUS: (id: string) => `/admin/labs/${id}/status/`,
+    LAB_BOOKINGS: '/admin/lab-bookings/',
+    LAB_BOOKING_STATUS: (id: string) => `/admin/lab-bookings/${id}/status/`,
+    LAB_BOOKING_CANCEL: (id: string) => `/admin/lab-bookings/${id}/cancel/`,
   },
 } as const;
